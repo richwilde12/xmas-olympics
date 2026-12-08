@@ -53,9 +53,13 @@ var APP_URL = 'https://script.google.com/macros/s/AKfycbxFufbV9309hXmy1bvpZxhLvo
   function put(k, v) { try { if (!store) return; if (v) store.setItem(k, v); else store.removeItem(k); } catch (e) {} }
 
   var q = new URLSearchParams(location.search), out = new URLSearchParams();
-  // Judge mode: the PIN this phone unlocked with (kept here because Google's frame can't keep it on iPhone).
-  var pin = get('xo-pin');
-  if (/^[0-9]{4,8}$/.test(pin) && !q.has('guest')) out.set('pin', pin);
+  // Helper mode: the signed helper pass this phone was given (kept here because Google's frame can't keep it on iPhone).
+  // Phones from before passes existed may still have the PIN saved; Google swaps it for a pass on first open.
+  var pass = get('xo-pass'), pin = get('xo-pin');
+  if (!q.has('guest')) {
+    if (/^v1\.\d{13}\.[A-Za-z0-9_-]{20,64}$/.test(pass)) out.set('pass', pass);
+    else if (/^[0-9]{4,8}$/.test(pin)) out.set('pin', pin);
+  }
   // Who this phone belongs to, and text size: remembered here because Google's frame can't keep them on iPhone.
   var me = get('xo-me'); if (me) out.set('me', me.slice(0, 30));
   if (get('xo-big') === '1') out.set('big', '1');
@@ -113,7 +117,8 @@ var APP_URL = 'https://script.google.com/macros/s/AKfycbxFufbV9309hXmy1bvpZxhLvo
     if (d.xo === 'ready') { appWin = ev.source; sendSafe(); hide(); }
     else if (d.xo === 'me') put('xo-me', typeof d.n === 'string' ? d.n.replace(/[<>]/g, '').slice(0, 30) : '');
     else if (d.xo === 'big') put('xo-big', d.v ? '1' : '');
-    else if (d.xo === 'pin') put('xo-pin', /^[0-9]{4,8}$/.test(String(d.p)) ? String(d.p) : '');
+    else if (d.xo === 'pass') { put('xo-pass', /^v1\.\d{13}\.[A-Za-z0-9_-]{20,64}$/.test(String(d.p)) ? String(d.p) : ''); put('xo-pin', ''); }
+    else if (d.xo === 'pin') put('xo-pin', '');
     else if (d.xo === 'fs') {
       try {
         if (document.fullscreenElement) return;
